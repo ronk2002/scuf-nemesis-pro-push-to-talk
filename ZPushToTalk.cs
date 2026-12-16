@@ -423,13 +423,35 @@ static class Mics
 }
 
 // ---------------------------------------------------------------- window
+// A radio button whose dot uses the app color instead of the Windows accent color.
+class Radio : RadioButton
+{
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(BackColor);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        float d = Height * 0.54f, y = (Height - d) / 2f;
+        using (var fill = new SolidBrush(Checked ? MainForm.Cyan : Color.White)) g.FillEllipse(fill, 1, y, d, d);
+        using (var edge = new Pen(Checked ? Color.Black : Color.Gray, Height / 22f)) g.DrawEllipse(edge, 1, y, d, d);
+        if (Checked) g.FillEllipse(Brushes.Black, 1 + d * 0.3f, y + d * 0.3f, d * 0.4f, d * 0.4f);
+        int x = (int)(d + Height * 0.2f);
+        var r = new Rectangle(x, 0, Width - x, Height);
+        TextRenderer.DrawText(g, Text, Font, r, ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+        if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, ClientRectangle);
+    }
+}
+
 class MainForm : Form
 {
+    public static readonly Color Cyan = Color.FromArgb(0, 255, 255);   // #00FFFF, the app color
+    public static readonly Color Teal = Color.FromArgb(0, 110, 115);   // dark version, for text
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
     enum Mode { Off, Key, Mic }
     readonly string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.txt");
     readonly Controller pad = new Controller();
     readonly Label status = new Label(), zLight = new Label();
-    readonly RadioButton rOff = new RadioButton(), rMic = new RadioButton(), rKey = new RadioButton();
+    readonly RadioButton rOff = new Radio(), rMic = new Radio(), rKey = new Radio();
     readonly ComboBox micBox = new ComboBox();
     readonly Button keyBtn = new Button();
 
@@ -440,23 +462,25 @@ class MainForm : Form
     bool keyHeld; int heldScan; bool heldExt;
     string mutedId;                     // microphone this app is currently controlling
     readonly NotifyIcon tray = new NotifyIcon();
-    readonly Icon iconUp = Badge(Color.FromArgb(70, 70, 70)), iconDown = Badge(Color.FromArgb(0, 150, 70));
+    readonly Icon iconUp = Badge(Cyan, Color.Black), iconDown = Badge(Color.Black, Cyan);
     bool exiting, tipped;
     RegisteredWaitHandle showWait;
 
-    static Icon Badge(Color c)
+    static Icon Badge(Color c, Color z)
     {
         using (var b = new Bitmap(32, 32))
         {
             using (var g = Graphics.FromImage(b))
             using (var f = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel))
             using (var br = new SolidBrush(c))
+            using (var ink = new SolidBrush(z))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                g.FillEllipse(br, 0, 0, 31, 31);
-                g.DrawString("Z", f, Brushes.White, new RectangleF(0, 0, 32, 32), sf);
+                g.FillEllipse(br, 1, 1, 29, 29);
+                using (var edge = new Pen(Color.Black, 2f)) g.DrawEllipse(edge, 1, 1, 29, 29);
+                g.DrawString("Z", f, ink, new RectangleF(0, 0, 32, 32), sf);
             }
             return Icon.FromHandle(b.GetHicon());   // two icons, kept for the life of the app
         }
@@ -477,6 +501,8 @@ class MainForm : Form
         Put(status, 20, 14, 430, 24); status.Text = "Looking for the controller...";
         Put(zLight, 20, 44, 430, 50);
         zLight.TextAlign = ContentAlignment.MiddleCenter;
+        zLight.Paint += (o, e) => { if (zDown) e.Graphics.DrawRectangle(Pens.Black, 0, 0, zLight.Width - 1, zLight.Height - 1); };
+        var top = new Label(); Put(top, 0, 0, 470, 1); top.BackColor = Color.Black;   // line under the title bar
         zLight.Font = new Font("Segoe UI Semibold", 12f);
 
         var bold = new Font("Segoe UI Semibold", 10.5f);
@@ -499,6 +525,8 @@ class MainForm : Form
         hide.Click += delegate { HideMe(); };
         var quit = new Button(); Put(quit, 302, 391, 148, 34); quit.Text = "Quit";
         quit.Click += delegate { exiting = true; Close(); };
+        Flat(keyBtn); Flat(hide); Flat(quit);
+
         Icon = iconUp;
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open", null, delegate { ShowMe(); });
@@ -513,11 +541,27 @@ class MainForm : Form
         keyBtn.Click += delegate { Release(); capturing = true; Draw(); };
         keyBtn.LostFocus += delegate { if (capturing) { capturing = false; Draw(); } };
 
-        pad.Status += (s, ok) => Ui(delegate { connected = ok; status.Text = s; status.ForeColor = ok ? Color.FromArgb(0, 110, 50) : Color.FromArgb(160, 60, 0); Draw(); });
+        pad.Status += (s, ok) => Ui(delegate { connected = ok; status.Text = s; status.ForeColor = ok ? Teal : Color.FromArgb(160, 60, 0); Draw(); });
         pad.ZChanged += d => Ui(delegate { zDown = d; Act(); Draw(); });
         Microsoft.Win32.SystemEvents.SessionEnding += delegate { Release(); FreeMic(); };
     }
 
+    static void Flat(Button b)
+    {
+        b.FlatStyle = FlatStyle.Flat; b.BackColor = Cyan; b.ForeColor = Color.Black;
+        b.FlatAppearance.BorderColor = Color.Black;
+        b.FlatAppearance.MouseOverBackColor = Color.FromArgb(150, 255, 255);
+        b.FlatAppearance.MouseDownBackColor = Color.FromArgb(0, 215, 215);
+    }
+    // Colors the title bar on Windows 11. Windows 10 ignores it.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        int back = ColorTranslator.ToWin32(Cyan), text = 0;
+        DwmSetWindowAttribute(Handle, 35, ref back, 4);
+        DwmSetWindowAttribute(Handle, 36, ref text, 4);
+        DwmSetWindowAttribute(Handle, 34, ref text, 4);   // black window border
+    }
     static readonly Color Grey = Color.FromArgb(95, 95, 95);
     void Put(Control c, int x, int y, int w, int h) { c.SetBounds(x, y, w, h); Controls.Add(c); }
     void Text_(string t, int x, int y, int w, Font f, Color c) { var l = new Label { Text = t, Font = f, ForeColor = c }; Put(l, x, y, w, 24); }
@@ -614,6 +658,8 @@ class MainForm : Form
         string key = Keyboard.Name(scan, ext);
         keyBtn.Text = capturing ? "Press any key now (Esc to cancel)" : key + "   (click to change)";
         keyBtn.Enabled = mode == Mode.Key;
+        keyBtn.BackColor = keyBtn.Enabled ? Cyan : Color.FromArgb(245, 245, 245);
+        keyBtn.FlatAppearance.BorderColor = keyBtn.Enabled ? Color.Black : Color.FromArgb(205, 205, 205);
         micBox.Enabled = mode == Mode.Mic;
         string up, down;
         if (mode == Mode.Mic && mutedId == null) up = down = "Mic not found  -  it is NOT muted";
@@ -628,10 +674,10 @@ class MainForm : Form
                 mode == Mode.Key ? "Hold Z on the controller to press \"" + key + "\"" : "Hold Z on the controller to test it";
             down = mode == Mode.Key ? "Pressing \"" + key + "\" on the keyboard" : "Z works!  Now choose an option below";
         }
-        zLight.Text = zDown ? down : up;        tray.Icon = zDown ? iconDown : iconUp;
+        zLight.Text = zDown ? down : up;
+        tray.Icon = zDown ? iconDown : iconUp;
         tray.Text = "Z Push to Talk - " + (mode == Mode.Off ? "off" : mode == Mode.Key ? "holds " + (key.Length > 20 ? "a key" : key) : mutedId == null ? "mic not found" : "mic muted until Z");
-        zLight.BackColor = zDown ? Color.FromArgb(0, 130, 60) : Color.FromArgb(235, 235, 235);
-        zLight.ForeColor = zDown ? Color.White : Color.Black;
+        zLight.BackColor = zDown ? Cyan : Color.FromArgb(235, 235, 235);
     }
 
     void Load_()

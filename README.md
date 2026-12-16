@@ -37,7 +37,7 @@ Windows may show a "Windows protected your PC" message because the app isn't cod
 
 1. **Make sure the Z button isn't assigned to anything in the SCUF Nemesis Pro Companion App.** Click the Z button there and choose **Disabled**. Otherwise, holding Z also presses whatever button it's assigned to.
 2. Connect the controller and open Z Push to Talk. The top line should say **Controller connected**.
-3. Hold Z on the controller. The bar turns green when the app sees the button.
+3. Hold Z on the controller. The bar turns cyan (bright blue) when the app sees the button.
 4. Under **Choose what the Z button does**, pick an option:
    - **Turn my microphone on while I hold Z:** pick your microphone from the list. Set your voice chat app to open mic or voice activity, using that same microphone.
    - **Press a keyboard key while I hold Z:** click the key button, then press the key you want. Set that key as push-to-talk in your voice chat app.
