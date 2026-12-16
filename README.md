@@ -2,7 +2,7 @@
 
 **Z Push to Talk** is a small Windows app made for the **SCUF Nemesis Pro** controller. It turns the controller's Z button into a push-to-talk button.
 
-**[Download the app (zip)](https://github.com/ronk2002/scuf-nemesis-pro-push-to-talk/raw/main/Z-Push-to-Talk.zip)**
+**[Download the app (.exe)](https://github.com/ronk2002/scuf-nemesis-pro-push-to-talk/raw/main/Z-Push-to-Talk.exe)**
 
 The controller's own software can only map Z to other controller buttons. This app reads the Z button directly, so you can use it for something else while you hold it.
 
@@ -25,9 +25,11 @@ Tested with a USB cable. Wireless support is included but has not been tested.
 
 ## Install
 
-1. Download [Z-Push-to-Talk.zip](https://github.com/ronk2002/scuf-nemesis-pro-push-to-talk/raw/main/Z-Push-to-Talk.zip).
-2. Right-click the zip file and choose **Extract All**. Pick a normal folder, such as one in Documents. Don't use Program Files, because the app saves its settings next to itself.
-3. Open `Z Push to Talk.exe`.
+1. Download [Z-Push-to-Talk.exe](https://github.com/ronk2002/scuf-nemesis-pro-push-to-talk/raw/main/Z-Push-to-Talk.exe). There is nothing to install.
+2. Move it to a normal folder, such as one in Documents. Don't use Program Files, because the app saves its settings next to itself.
+3. Double-click it to open it.
+
+If your browser blocks the .exe, download the [zip version](https://github.com/ronk2002/scuf-nemesis-pro-push-to-talk/raw/main/Z-Push-to-Talk.zip) instead, then right-click it and choose **Extract All**.
 
 Windows may show a "Windows protected your PC" message because the app isn't code-signed. If you're comfortable running it, choose **More info**, then **Run anyway**. You can also build it yourself from the source code (see below).
 
