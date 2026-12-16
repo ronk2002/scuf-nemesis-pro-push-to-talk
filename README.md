@@ -10,9 +10,9 @@ The controller's own software can only map Z to other controller buttons. This a
 
 ## What it does
 
-While you hold Z, the app does one of these:
+While you hold Z on the controller, the app does one of these:
 
-- **Unmute my microphone:** the microphone you choose stays muted in Windows until you hold Z.
+- **Unmute my microphone:** the microphone you choose stays muted in Windows until you hold Z on the controller.
 - **Hold down a keyboard key:** the app holds a key of your choice until you let go.
 - **Do nothing:** turns the function off without closing the app.
 
@@ -34,7 +34,7 @@ Windows may show a "Windows protected your PC" message because the app isn't cod
 ## How to use it
 
 1. Connect the controller and open the app. The top line should say **Connected**.
-2. Hold Z. The bar turns green when the app sees the button.
+2. Hold Z on the controller. The bar turns green when the app sees the button.
 3. Choose what Z should do:
    - For the microphone, pick yours from the list. Set your voice chat app to open mic or voice activity, using that same microphone.
    - For a keyboard key, click the key button and press the key you want. Set that key as push-to-talk in your voice chat app.
@@ -52,10 +52,10 @@ The app doesn't start with Windows.
 
 ## Good to know
 
-- In microphone mode, you are muted in every app until you hold Z. Choosing **Exit** unmutes the microphone.
+- In microphone mode, you are muted in every app until you hold Z on the controller. Choosing **Exit** unmutes the microphone.
 - If the app crashes and your microphone stays muted, open the app again and choose **Exit**.
 - If your microphone isn't in the list, connect it and restart the app.
-- Keyboard mode works in whichever window is active, so holding Z in a text box types the key.
+- Keyboard mode works in whichever window is active, so holding Z on the controller while you are in a text box types the key.
 - Some programs restrict input-mapping software. Check the rules of the software you use before using keyboard mode.
 - The app makes no internet connections and doesn't change your controller's profiles. It saves its settings in `settings.txt`, next to the app.
 - A future controller firmware update could stop the app from reading the Z button.
