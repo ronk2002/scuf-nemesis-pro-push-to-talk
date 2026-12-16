@@ -12,9 +12,9 @@ The controller's own software can only map Z to other controller buttons. This a
 
 While you hold Z on the controller, the app does one of these:
 
-- **Unmute my microphone:** the microphone you choose stays muted in Windows until you hold Z on the controller.
-- **Hold down a keyboard key:** the app holds a key of your choice until you let go.
-- **Do nothing:** turns the function off without closing the app.
+- **Turn my microphone on:** the microphone you choose stays muted in Windows until you hold Z on the controller.
+- **Press a keyboard key:** the app holds down a key of your choice until you let go.
+- **Nothing:** turns the function off without closing the app.
 
 ## Requirements
 
@@ -33,27 +33,27 @@ Windows may show a "Windows protected your PC" message because the app isn't cod
 
 ## How to use it
 
-1. Connect the controller and open the app. The top line should say **Connected**.
+1. Connect the controller and open the app. The top line should say **Controller connected**.
 2. Hold Z on the controller. The bar turns green when the app sees the button.
-3. Choose what Z should do:
-   - For the microphone, pick yours from the list. Set your voice chat app to open mic or voice activity, using that same microphone.
-   - For a keyboard key, click the key button and press the key you want. Set that key as push-to-talk in your voice chat app.
+3. Under **Choose what the Z button does**, pick an option:
+   - **Turn my microphone on while I hold Z:** pick your microphone from the list. Set your voice chat app to open mic or voice activity, using that same microphone.
+   - **Press a keyboard key while I hold Z:** click the key button, then press the key you want. Set that key as push-to-talk in your voice chat app.
 
 You can leave Z set to **Disabled** in the SCUF app. If Z is mapped to another button there, that button is pressed as well.
 
 ### Running in the background
 
-Closing the window hides the app, and it keeps working. Look for the round Z icon near the clock, or under the **^** arrow.
+Click **Run in the background** or close the window, and the app keeps working. Look for the round Z icon near the clock, or under the **^** arrow.
 
 - **Open the window again:** click the icon.
-- **Quit completely:** right-click the icon and choose **Exit**.
+- **Quit completely:** click **Quit** in the window, or right-click the icon and choose **Quit**.
 
 The app doesn't start with Windows.
 
 ## Good to know
 
-- In microphone mode, you are muted in every app until you hold Z on the controller. Choosing **Exit** unmutes the microphone.
-- If the app crashes and your microphone stays muted, open the app again and choose **Exit**.
+- In microphone mode, you are muted in every app until you hold Z on the controller. Quitting the app unmutes the microphone.
+- If the app crashes and your microphone stays muted, open the app again and click **Quit**.
 - If your microphone isn't in the list, connect it and restart the app.
 - Keyboard mode works in whichever window is active, so holding Z on the controller while you are in a text box types the key.
 - Some programs restrict input-mapping software. Check the rules of the software you use before using keyboard mode.

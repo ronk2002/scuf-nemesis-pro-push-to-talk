@@ -237,7 +237,7 @@ class Controller
             session = r[0];
             Log("session " + session);
             Command(46, 1);
-            Say(wireless ? "Connected (wireless)" : "Connected (USB cable)", true);
+            Say(wireless ? "Controller connected (wireless)" : "Controller connected (USB cable)", true);
 
             // Every 2 s: still connected, and reporting still on? SCUF's app switches it off when
             // its test screen closes, which would otherwise leave the key stuck down.
@@ -436,7 +436,7 @@ class MainForm : Form
     Mode mode = Mode.Off;
     int scan = 0x2F; bool ext;          // V
     string micId;
-    bool zDown, capturing, loading = true;
+    bool zDown, capturing, connected, loading = true;
     bool keyHeld; int heldScan; bool heldExt;
     string mutedId;                     // microphone this app is currently controlling
     readonly NotifyIcon tray = new NotifyIcon();
@@ -464,31 +464,45 @@ class MainForm : Form
 
     public MainForm()
     {
-        Text = "Z Push to Talk";
+        Text = "Z Push to Talk for SCUF Nemesis Pro";
         Font = new Font("Segoe UI", 10f);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
-        ClientSize = new Size(470, 264);
+        ClientSize = new Size(470, 438);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White;
 
-        Put(status, 20, 16, 430, 40); status.Text = "Looking for the controller...";
-        Put(zLight, 20, 60, 430, 44);
+        Put(status, 20, 14, 430, 24); status.Text = "Looking for the controller...";
+        Put(zLight, 20, 44, 430, 50);
         zLight.TextAlign = ContentAlignment.MiddleCenter;
         zLight.Font = new Font("Segoe UI Semibold", 12f);
-        var ask = new Label(); Put(ask, 20, 118, 430, 24); ask.Text = "While I hold Z:";
-        Put(rMic, 20, 146, 220, 28); rMic.Text = "Unmute my microphone";
-        Put(micBox, 242, 146, 208, 28); micBox.DropDownStyle = ComboBoxStyle.DropDownList; micBox.DropDownWidth = 380;
-        Put(rKey, 20, 182, 220, 28); rKey.Text = "Hold down a keyboard key";
-        Put(keyBtn, 242, 180, 208, 32);
-        Put(rOff, 20, 218, 220, 28); rOff.Text = "Do nothing (off)";
 
+        var bold = new Font("Segoe UI Semibold", 10.5f);
+        Text_("Choose what the Z button does:", 20, 112, 430, bold, Color.Black);
+
+        Put(rMic, 20, 144, 430, 26); rMic.Text = "Turn my microphone on while I hold Z"; rMic.Font = bold;
+        Text_("The rest of the time, your mic is off in every app.", 38, 170, 412, Font, Grey);
+        Text_("Microphone:", 38, 199, 92, Font, Color.Black);
+        Put(micBox, 132, 196, 318, 28); micBox.DropDownStyle = ComboBoxStyle.DropDownList; micBox.DropDownWidth = 380;
+
+        Put(rKey, 20, 240, 430, 26); rKey.Text = "Press a keyboard key while I hold Z"; rKey.Font = bold;
+        Text_("Use the same key as push-to-talk in your voice chat app.", 38, 266, 412, Font, Grey);
+        Text_("Key:", 38, 297, 92, Font, Color.Black);
+        Put(keyBtn, 132, 292, 318, 32);
+
+        Put(rOff, 20, 340, 430, 26); rOff.Text = "Nothing (turned off)"; rOff.Font = bold;
+
+        var line = new Label(); Put(line, 0, 378, 470, 1); line.BackColor = Color.FromArgb(215, 215, 215);
+        var hide = new Button(); Put(hide, 20, 391, 270, 34); hide.Text = "Run in the background";
+        hide.Click += delegate { HideMe(); };
+        var quit = new Button(); Put(quit, 302, 391, 148, 34); quit.Text = "Quit";
+        quit.Click += delegate { exiting = true; Close(); };
         Icon = iconUp;
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open", null, delegate { ShowMe(); });
-        menu.Items.Add("Exit", null, delegate { exiting = true; Close(); });
+        menu.Items.Add("Quit", null, delegate { exiting = true; Close(); });
         tray.ContextMenuStrip = menu;
         tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowMe(); };
 
@@ -499,12 +513,14 @@ class MainForm : Form
         keyBtn.Click += delegate { Release(); capturing = true; Draw(); };
         keyBtn.LostFocus += delegate { if (capturing) { capturing = false; Draw(); } };
 
-        pad.Status += (s, ok) => Ui(delegate { status.Text = s; status.ForeColor = ok ? Color.FromArgb(0, 110, 50) : Color.FromArgb(160, 60, 0); });
+        pad.Status += (s, ok) => Ui(delegate { connected = ok; status.Text = s; status.ForeColor = ok ? Color.FromArgb(0, 110, 50) : Color.FromArgb(160, 60, 0); Draw(); });
         pad.ZChanged += d => Ui(delegate { zDown = d; Act(); Draw(); });
         Microsoft.Win32.SystemEvents.SessionEnding += delegate { Release(); FreeMic(); };
     }
 
+    static readonly Color Grey = Color.FromArgb(95, 95, 95);
     void Put(Control c, int x, int y, int w, int h) { c.SetBounds(x, y, w, h); Controls.Add(c); }
+    void Text_(string t, int x, int y, int w, Font f, Color c) { var l = new Label { Text = t, Font = f, ForeColor = c }; Put(l, x, y, w, 24); }
     void Ui(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } }
 
     // Opening the app again while it runs in the background brings this window back.
@@ -516,20 +532,22 @@ class MainForm : Form
 
     protected override void OnShown(EventArgs e) { base.OnShown(e); loading = false; Apply(); tray.Visible = true; pad.Start(); }
 
-    // The X only hides the window. Exit in the tray menu, or Windows shutting down, really closes it.
+    // The X only hides the window. Quit (button or tray menu), or Windows shutting down, really closes it.
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (!exiting && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;
-            Hide();
-            if (!tipped)
-            {
-                tipped = true; Save();
-                tray.ShowBalloonTip(6000, "Still running", "Z Push to Talk is by the clock. Right-click its icon and choose Exit to stop it.", ToolTipIcon.Info);
-            }
+            HideMe();
         }
         base.OnFormClosing(e);
+    }
+    void HideMe()
+    {
+        Hide();
+        if (tipped) return;
+        tipped = true; Save();
+        tray.ShowBalloonTip(6000, "Still running", "Z Push to Talk is by the clock. Right-click its icon and choose Quit to stop it.", ToolTipIcon.Info);
     }
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
@@ -594,12 +612,23 @@ class MainForm : Form
     void Draw()
     {
         string key = Keyboard.Name(scan, ext);
-        keyBtn.Text = capturing ? "Press a key (Esc cancels)" : key + "   (click to change)";
-        string on = mode == Mode.Key ? "holding " + key : mode == Mode.Mic ? "mic is LIVE" : "detected";
-        string off = mode == Mode.Mic ? "Z is up  -  mic is muted" : "Z is up";
-        if (mode == Mode.Mic && mutedId == null) { on = "mic not found"; off = "Mic not found  -  it is NOT muted"; }
-        zLight.Text = zDown ? "Z is down  -  " + on : off;
-        tray.Icon = zDown ? iconDown : iconUp;
+        keyBtn.Text = capturing ? "Press any key now (Esc to cancel)" : key + "   (click to change)";
+        keyBtn.Enabled = mode == Mode.Key;
+        micBox.Enabled = mode == Mode.Mic;
+        string up, down;
+        if (mode == Mode.Mic && mutedId == null) up = down = "Mic not found  -  it is NOT muted";
+        else if (mode == Mode.Mic)
+        {
+            up = connected ? "Mic OFF  -  hold Z on the controller to talk" : "Mic OFF  -  controller not connected";
+            down = "Mic ON  -  you can talk";
+        }
+        else
+        {
+            up = !connected ? "Connect the controller to start" :
+                mode == Mode.Key ? "Hold Z on the controller to press \"" + key + "\"" : "Hold Z on the controller to test it";
+            down = mode == Mode.Key ? "Pressing \"" + key + "\" on the keyboard" : "Z works!  Now choose an option below";
+        }
+        zLight.Text = zDown ? down : up;        tray.Icon = zDown ? iconDown : iconUp;
         tray.Text = "Z Push to Talk - " + (mode == Mode.Off ? "off" : mode == Mode.Key ? "holds " + (key.Length > 20 ? "a key" : key) : mutedId == null ? "mic not found" : "mic muted until Z");
         zLight.BackColor = zDown ? Color.FromArgb(0, 130, 60) : Color.FromArgb(235, 235, 235);
         zLight.ForeColor = zDown ? Color.White : Color.Black;
